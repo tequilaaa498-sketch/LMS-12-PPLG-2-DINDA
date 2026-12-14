@@ -1,0 +1,184 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  GURU
+  SISWA
+  KEPSEK
+  KURIKULUM
+}
+
+enum Tipe {
+  KUIS
+  UJIAN
+}
+
+model Kelas {
+  id        Int         @id @default(autoincrement())
+  nama      String      @unique
+  jurusan   String
+  rombelId  Int?        @unique
+  deskripsi String?     @db.Text
+  waliId    Int?
+  wali      User?       @relation("Wali", fields: [waliId], references: [id], onDelete: SetNull)
+  rombel    Rombel?     @relation(fields: [rombelId], references: [id], onDelete: Restrict)
+  siswa     User[]      @relation("SiswaKelas")
+  penugasan Penugasan[]
+  materi    Materi[]
+  asesmen   Asesmen[]
+  tugas     Tugas[]
+}
+
+model Jurusan {
+  id      Int       @id @default(autoincrement())
+  nama    String    @unique
+  tingkat Tingkat[]
+}
+
+model Tingkat {
+  id        Int      @id @default(autoincrement())
+  nama      String
+  jurusanId Int
+  jurusan   Jurusan  @relation(fields: [jurusanId], references: [id], onDelete: Restrict)
+  rombel    Rombel[]
+
+  @@unique([jurusanId, nama])
+}
+
+model Rombel {
+  id        Int     @id @default(autoincrement())
+  nama      String
+  tingkatId Int
+  tingkat   Tingkat @relation(fields: [tingkatId], references: [id], onDelete: Restrict)
+  kelas     Kelas?
+
+  @@unique([tingkatId, nama])
+}
+
+model Mapel {
+  id        Int         @id @default(autoincrement())
+  nama      String      @unique
+  penugasan Penugasan[]
+  materi    Materi[]
+  asesmen   Asesmen[]
+  tugas     Tugas[]
+}
+
+model Penugasan {
+  id      Int   @id @default(autoincrement())
+  guruId  Int
+  kelasId Int
+  mapelId Int
+  guru    User  @relation(fields: [guruId], references: [id], onDelete: Cascade)
+  kelas   Kelas @relation(fields: [kelasId], references: [id], onDelete: Restrict)
+  mapel   Mapel @relation(fields: [mapelId], references: [id], onDelete: Restrict)
+
+  @@unique([guruId, kelasId, mapelId])
+}
+
+model User {
+  id          Int           @id @default(autoincrement())
+  nama        String
+  email       String        @unique
+  nik         String?       @unique
+  nis         String?       @unique
+  password    String
+  role        Role
+  mapel       String?
+  kelasId     Int?
+  kelas       Kelas?        @relation("SiswaKelas", fields: [kelasId], references: [id], onDelete: SetNull)
+  walikelas   Kelas[]       @relation("Wali")
+  penugasan   Penugasan[]
+  materi      Materi[]
+  asesmen     Asesmen[]
+  tugas       Tugas[]
+  percobaan   Percobaan[]
+  pengumpulan Pengumpulan[]
+}
+
+model Materi {
+  id      Int    @id @default(autoincrement())
+  judul   String
+  tipe    String
+  url     String @db.Text
+  kelasId Int
+  mapelId Int?
+  guruId  Int
+  kelas   Kelas  @relation(fields: [kelasId], references: [id], onDelete: Restrict)
+  mapel   Mapel? @relation(fields: [mapelId], references: [id], onDelete: Restrict)
+  guru    User   @relation(fields: [guruId], references: [id], onDelete: Restrict)
+}
+
+model Asesmen {
+  id        Int         @id @default(autoincrement())
+  judul     String
+  tipe      Tipe
+  kelasId   Int
+  mapelId   Int?
+  guruId    Int
+  kelas     Kelas       @relation(fields: [kelasId], references: [id], onDelete: Restrict)
+  mapel     Mapel?      @relation(fields: [mapelId], references: [id], onDelete: Restrict)
+  guru      User        @relation(fields: [guruId], references: [id], onDelete: Restrict)
+  soal      Soal[]
+  percobaan Percobaan[]
+}
+
+model Soal {
+  id        Int     @id @default(autoincrement())
+  asesmenId Int
+  teks      String  @db.Text
+  opsi      Json
+  kunci     Int
+  asesmen   Asesmen @relation(fields: [asesmenId], references: [id], onDelete: Restrict)
+}
+
+model Percobaan {
+  id        Int     @id @default(autoincrement())
+  asesmenId Int
+  siswaId   Int
+  praktik   Boolean @default(false)
+  nilai     Float
+  jawaban   Json?
+  asesmen   Asesmen @relation(fields: [asesmenId], references: [id], onDelete: Restrict)
+  siswa     User    @relation(fields: [siswaId], references: [id], onDelete: Restrict)
+
+  @@unique([asesmenId, siswaId, praktik])
+}
+
+model Tugas {
+  id          Int           @id @default(autoincrement())
+  judul       String
+  deskripsi   String?       @db.Text
+  lampiran    String?       @db.Text
+  batas       DateTime
+  kelasId     Int
+  mapelId     Int?
+  guruId      Int
+  kelas       Kelas         @relation(fields: [kelasId], references: [id], onDelete: Restrict)
+  mapel       Mapel?        @relation(fields: [mapelId], references: [id], onDelete: Restrict)
+  guru        User          @relation(fields: [guruId], references: [id], onDelete: Restrict)
+  pengumpulan Pengumpulan[]
+}
+
+model Pengumpulan {
+  id      Int      @id @default(autoincrement())
+  tugasId Int
+  siswaId Int
+  praktik Boolean  @default(false)
+  file    String?
+  link    String?  @db.Text
+  nilai   Float?
+  waktu   DateTime @default(now())
+  tugas   Tugas    @relation(fields: [tugasId], references: [id], onDelete: Restrict)
+  siswa   User     @relation(fields: [siswaId], references: [id], onDelete: Restrict)
+
+  @@unique([tugasId, siswaId, praktik])
+}
