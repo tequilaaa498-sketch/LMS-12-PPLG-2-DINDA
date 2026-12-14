@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint app components lib middleware.ts tests --ext .ts,.tsx",
     "test": "tsx --test tests/*.test.ts",
+    "db:create": "tsx prisma/create-database.ts",
     "db:migrate": "tsx prisma/run.ts migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "db:bootstrap-accounts": "tsx prisma/bootstrap-accounts.ts",
